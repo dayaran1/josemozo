@@ -27,6 +27,9 @@ main>section{position:relative;z-index:3;margin-top:-70px;padding:clamp(100px,13
 .hc{position:relative;z-index:2;height:100vh;height:100svh;transform-origin:left bottom;display:flex;flex-direction:column;justify-content:flex-end;padding:120px 6vw calc(90px + env(safe-area-inset-bottom,0px))}
 .ph0{position:absolute;top:0;right:0;bottom:0;width:min(56vw,760px);z-index:1;overflow:hidden;background:radial-gradient(ellipse at 70% 35%,rgba(91,75,176,.72),transparent 48%),linear-gradient(135deg,#17151e,#25202a 55%,#202732)}
 .ph0::after{content:"";position:absolute;inset:0;background:rgba(11,11,13,.3);pointer-events:none}
+.ph0 img{position:absolute;z-index:0;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 28%}
+.tile-media{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.tile-media img{z-index:0}
 
 @keyframes rev{from{clip-path:inset(100% 0 0 0)}}
 #inicio h1{font-size:clamp(4rem,16vw,12rem);letter-spacing:-.03em}
@@ -126,7 +129,7 @@ li.go .ico{opacity:1}
 <nav id="menu" aria-label="Principal"><ul id="ml"></ul></nav>
 <main>
 <div id="hw"><section id="inicio">
-<div class="ph0" aria-hidden="true"></div>
+<div class="ph0" aria-hidden="true"><img src="hero.jpg" alt=""></div>
 <div class="hc"><h1 data-sp="c" data-es="Jose Mozo" data-en="Jose Mozo"></h1>
 <p class="sub" data-es="Comunicador digital y productor audiovisual en Cali, Colombia. Contenido que se siente, se ve y se recuerda." data-en="Digital communicator and audiovisual producer in Cali, Colombia. Content you feel, see and remember."></p>
 <div class="btns"><a class="btn fill" href="#ugc" data-es="Ver portafolio" data-en="Explore my work"></a><a class="btn" href="#contacto" data-es="Hablemos" data-en="Let's talk"></a></div>
@@ -219,20 +222,33 @@ const kind={ugc:'cd',ph:'p',av:'h',ds:'d'};
 const MEDIA={ugc:[],ph:[],av:[],ds:[]};
 if(window.PHOTOS) MEDIA.ph=Object.entries(window.PHOTOS).flatMap(([,items])=>items.map(([file])=>file));
 if(window.VIDEOS){
- MEDIA.ugc=window.VIDEOS.ugc.map(v=>v.y?`https://img.youtube.com/vi/${v.y}/hqdefault.jpg`:(v.d?`https://drive.google.com/thumbnail?id=${v.d}&sz=w1000`:v.img||''));
- MEDIA.av=window.VIDEOS.av.map(v=>v.y?`https://img.youtube.com/vi/${v.y}/hqdefault.jpg`:(v.d?`https://drive.google.com/thumbnail?id=${v.d}&sz=w1000`:v.img||''));
+ MEDIA.ugc=window.VIDEOS.ugc.map(v=>v.img ? v.img.replace('media/video/','video/') : '');
+ MEDIA.av=window.VIDEOS.av.map(v=>v.img ? v.img.replace('media/video/','video/') : '');
 }
 const mh=(k,i)=>{
  const m=MEDIA[k][i];
  if(!m)return k=='ugc'||k=='av'?'<i class="play"></i>':'';
  if(m.startsWith('v:'))return `<video src="${m.slice(2)}" controls playsinline preload="metadata"></video>`;
  if(k==='ph'){
-  const candidates=['media/photos/'+m,'media/photo/'+m,'photos/'+m,m];
+  const candidates=['thumb/'+m,'full/'+m,m];
   return `<img src="${candidates[0]}" data-fallback="${candidates.slice(1).join('|')}" alt="" loading="lazy" onerror="const a=this.dataset.fallback.split('|');if(a.length){this.dataset.fallback=a.slice(1).join('|');this.src=a[0]}else{this.style.display='none'}">`;
  }
  return `<img src="${m}" alt="" loading="lazy">`;
 };
-for(const k in G)$('#g-'+k).innerHTML=G[k].map(([e,n],i)=>`<figure class="tile ${kind[k]}">${mh(k,i)}<figcaption data-es="${e}" data-en="${n}"></figcaption></figure>`).join('');
+for(const k in G)$('#g-'+k).innerHTML=G[k].map(([e,n],i)=>{
+ const media=mh(k,i);
+ if(k==='ugc'||k==='av'){
+  const v=(window.VIDEOS&&window.VIDEOS[k])?window.VIDEOS[k][i]:null;
+  const href=v?(v.y?`https://www.youtube.com/watch?v=${v.y}`:(v.d?`https://drive.google.com/file/d/${v.d}/view`:'')):'';
+  const link=href?`<a class="tile-media" href="${href}" target="_blank" rel="noopener" aria-label="${e}">${media}<i class="play"></i></a>`:media;
+  return `<figure class="tile ${kind[k]}">${link}<figcaption data-es="${e}" data-en="${n}"></figcaption></figure>`;
+ }
+ if(k==='ph'){
+  const file=MEDIA.ph[i];
+  return `<figure class="tile ${kind[k]}">${media}<a class="tile-media" href="full/${file}" target="_blank" rel="noopener" aria-label="${e}"></a></figure>`;
+ }
+ return `<figure class="tile ${kind[k]}">${media}<figcaption data-es="${e}" data-en="${n}"></figcaption></figure>`;
+}).join('');
 $('#tl').innerHTML=TL.map(([n,l])=>`<span class="chip2">${n}<small data-es="${LV[l][0]}" data-en="${LV[l][1]}"></small></span>`).join('');
 const CH=$$('.chip2'),shr=c=>{c.classList.remove('gr');c.style.marginRight=''},grw=c=>{const w=c.offsetWidth,b=$('#tl').getBoundingClientRect(),row=CH.filter(x=>Math.abs(x.offsetTop-c.offsetTop)<4),last=row[row.length-1].getBoundingClientRect(),g=Math.max(0,Math.min(w*.25,b.right-last.right-2));c.style.setProperty('--gs',1+g/w);c.style.marginRight=g+'px';c.classList.add('gr')};
 CH.forEach(c=>{c.addEventListener('pointerenter',e=>{if(e.pointerType=='mouse')grw(c)});c.addEventListener('pointerleave',e=>{if(e.pointerType=='mouse')shr(c)});c.addEventListener('pointerdown',e=>{if(e.pointerType!='mouse'){CH.forEach(shr);grw(c)}})});
