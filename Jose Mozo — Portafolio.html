@@ -183,6 +183,8 @@ li.go .ico{opacity:1}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
+<script src="photos.js"></script>
+<script src="videos.js"></script>
 <script>(()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],clamp=v=>Math.max(0,Math.min(1,v));
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;let L='es',lw=[];
@@ -204,9 +206,32 @@ const G={ugc:[['Hotelería','Hospitality'],['Moda','Fashion'],['Educación','Edu
 ph:[['Retrato','Portrait'],['Vista con dron','Drone view'],['Moda','Fashion'],['Hotelería','Hospitality'],['Deporte','Sport'],['Producto','Product']],
 av:[['Video institucional','Corporate film'],['Aftermovie de evento','Event aftermovie'],['Spot de marca','Brand spot'],['Documental corto','Short documentary']],
 ds:[['Flyer educativo','Education flyer'],['Pieza de moda','Fashion post'],['Arte con IA','AI artwork'],['Campaña de salud','Health campaign'],['Identidad visual','Visual identity'],['Banner SaaS','SaaS banner']]};
+if(window.PHOTOS){
+ const ph=[];
+ Object.entries(window.PHOTOS).forEach(([category,items])=>items.forEach(()=>ph.push([category,category])));
+ G.ph=ph;
+}
+if(window.VIDEOS){
+ G.ugc=window.VIDEOS.ugc.map(v=>[v.t,v.t]);
+ G.av=window.VIDEOS.av.map(v=>[v.t,v.t]);
+}
 const kind={ugc:'cd',ph:'p',av:'h',ds:'d'};
-const MEDIA={ugc:[],ph:[],av:[],ds:[]};/* 'ruta.jpg' = foto, 'v:ruta.mp4' = video */
-const mh=(k,i)=>{const m=MEDIA[k][i];if(!m)return k=='ugc'||k=='av'?'<i class="play"></i>':'';return m.startsWith('v:')?`<video src="${m.slice(2)}" controls playsinline preload="metadata"></video>`:`<img src="${m}" alt="" loading="lazy">`};
+const MEDIA={ugc:[],ph:[],av:[],ds:[]};
+if(window.PHOTOS) MEDIA.ph=Object.entries(window.PHOTOS).flatMap(([,items])=>items.map(([file])=>file));
+if(window.VIDEOS){
+ MEDIA.ugc=window.VIDEOS.ugc.map(v=>v.y?`https://img.youtube.com/vi/${v.y}/hqdefault.jpg`:(v.d?`https://drive.google.com/thumbnail?id=${v.d}&sz=w1000`:v.img||''));
+ MEDIA.av=window.VIDEOS.av.map(v=>v.y?`https://img.youtube.com/vi/${v.y}/hqdefault.jpg`:(v.d?`https://drive.google.com/thumbnail?id=${v.d}&sz=w1000`:v.img||''));
+}
+const mh=(k,i)=>{
+ const m=MEDIA[k][i];
+ if(!m)return k=='ugc'||k=='av'?'<i class="play"></i>':'';
+ if(m.startsWith('v:'))return `<video src="${m.slice(2)}" controls playsinline preload="metadata"></video>`;
+ if(k==='ph'){
+  const candidates=['media/photos/'+m,'media/photo/'+m,'photos/'+m,m];
+  return `<img src="${candidates[0]}" data-fallback="${candidates.slice(1).join('|')}" alt="" loading="lazy" onerror="const a=this.dataset.fallback.split('|');if(a.length){this.dataset.fallback=a.slice(1).join('|');this.src=a[0]}else{this.style.display='none'}">`;
+ }
+ return `<img src="${m}" alt="" loading="lazy">`;
+};
 for(const k in G)$('#g-'+k).innerHTML=G[k].map(([e,n],i)=>`<figure class="tile ${kind[k]}">${mh(k,i)}<figcaption data-es="${e}" data-en="${n}"></figcaption></figure>`).join('');
 $('#tl').innerHTML=TL.map(([n,l])=>`<span class="chip2">${n}<small data-es="${LV[l][0]}" data-en="${LV[l][1]}"></small></span>`).join('');
 const CH=$$('.chip2'),shr=c=>{c.classList.remove('gr');c.style.marginRight=''},grw=c=>{const w=c.offsetWidth,b=$('#tl').getBoundingClientRect(),row=CH.filter(x=>Math.abs(x.offsetTop-c.offsetTop)<4),last=row[row.length-1].getBoundingClientRect(),g=Math.max(0,Math.min(w*.25,b.right-last.right-2));c.style.setProperty('--gs',1+g/w);c.style.marginRight=g+'px';c.classList.add('gr')};
